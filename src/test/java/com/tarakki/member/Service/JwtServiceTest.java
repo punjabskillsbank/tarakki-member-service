@@ -83,7 +83,7 @@ class JwtServiceTest {
     @Test
     void isTokenValid_shouldReturnFalseWhenSignatureIsTampered() {
         String token = jwtService.generateToken(member);
-        String tampered = token.substring(0, token.length() - 1) + (token.endsWith("A") ? "B" : "A");
+        String tampered = token.substring(0, token.length() - 2) + (token.endsWith("AA") ? "BB" : "AA");
 
         assertFalse(jwtService.isTokenValid(tampered));
     }
