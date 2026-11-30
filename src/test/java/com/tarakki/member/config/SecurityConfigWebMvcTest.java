@@ -10,6 +10,7 @@ import com.tarakki.member.dto.MemberSignupResponseDTO;
 import com.tarakki.member.entity.Member;
 import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.member.repository.MemberRepository;
+import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.service.MemberService;
 import com.tarakki.member.serviceImpl.AuthServiceImpl;
@@ -93,6 +94,9 @@ class SecurityConfigWebMvcTest {
 
     @MockitoBean
     private MemberRepository memberRepository;
+
+    @MockitoBean
+    private RoleRepository roleRepository;
 
     @MockitoBean
     private ModelMapper modelMapper;

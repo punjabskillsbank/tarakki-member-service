@@ -4,8 +4,10 @@ import com.tarakki.common.dto.MemberDTO;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;
 import com.tarakki.member.entity.Member;
+import com.tarakki.member.entity.Role;
 import com.tarakki.member.exception.InvalidCredentialsException;
 import com.tarakki.member.repository.MemberRepository;
+import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.serviceImpl.AuthServiceImpl;
 import com.tarakki.member.util.MemberTestDataFactory;
@@ -32,6 +34,9 @@ class AuthServiceTest {
     private MemberRepository memberRepository;
 
     @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -56,10 +61,11 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldReturnTokenWhenCredentialsAreValid() {
+    void login_shouldGenerateTokenWithPlatformMemberRoleWhenMemberRoleIdIsNull() {
+        member.setMemberRoleId(null);
         when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.of(member));
         when(passwordEncoder.matches(loginRequestDTO.getPassword(), member.getPasswordHash())).thenReturn(true);
-        when(jwtService.generateToken(member)).thenReturn("mock-jwt-token");
+        when(jwtService.generateToken(member, "PLATFORM_MEMBER")).thenReturn("mock-jwt-token");
         when(modelMapper.map(member, MemberDTO.class)).thenReturn(memberDTO);
 
         LoginResponseDTO result = authService.login(loginRequestDTO);
@@ -72,23 +78,63 @@ class AuthServiceTest {
 
         verify(memberRepository).findByEmail(loginRequestDTO.getEmail());
         verify(passwordEncoder).matches(loginRequestDTO.getPassword(), member.getPasswordHash());
-        verify(jwtService).generateToken(member);
+        verify(roleRepository, never()).findByRoleId(any());
+        verify(jwtService).generateToken(member, "PLATFORM_MEMBER");
         verify(modelMapper).map(member, MemberDTO.class);
     }
 
     @Test
-    void shouldThrowInvalidCredentialsWhenEmailNotFound() {
+    void login_shouldGenerateTokenWithPlatformAdminRoleWhenMemberRoleIdMapsToAdmin() {
+        member.setMemberRoleId(1L);
+        Role adminRole = new Role(1L, "PLATFORM_ADMIN", "Full administrative access");
+        when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.of(member));
+        when(passwordEncoder.matches(loginRequestDTO.getPassword(), member.getPasswordHash())).thenReturn(true);
+        when(roleRepository.findByRoleId(1L)).thenReturn(Optional.of(adminRole));
+        when(jwtService.generateToken(member, "PLATFORM_ADMIN")).thenReturn("admin-jwt-token");
+        when(modelMapper.map(member, MemberDTO.class)).thenReturn(memberDTO);
+
+        LoginResponseDTO result = authService.login(loginRequestDTO);
+
+        assertNotNull(result);
+        assertEquals("admin-jwt-token", result.getToken());
+
+        verify(roleRepository).findByRoleId(1L);
+        verify(jwtService).generateToken(member, "PLATFORM_ADMIN");
+        verify(modelMapper).map(member, MemberDTO.class);
+    }
+
+    @Test
+    void login_shouldDefaultToPlatformMemberWhenRoleIdNotFoundInRepository() {
+        member.setMemberRoleId(99L);
+        when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.of(member));
+        when(passwordEncoder.matches(loginRequestDTO.getPassword(), member.getPasswordHash())).thenReturn(true);
+        when(roleRepository.findByRoleId(99L)).thenReturn(Optional.empty());
+        when(jwtService.generateToken(member, "PLATFORM_MEMBER")).thenReturn("mock-jwt-token");
+        when(modelMapper.map(member, MemberDTO.class)).thenReturn(memberDTO);
+
+        LoginResponseDTO result = authService.login(loginRequestDTO);
+
+        assertNotNull(result);
+        assertEquals("mock-jwt-token", result.getToken());
+
+        verify(roleRepository).findByRoleId(99L);
+        verify(jwtService).generateToken(member, "PLATFORM_MEMBER");
+        verify(modelMapper).map(member, MemberDTO.class);
+    }
+
+    @Test
+    void login_shouldThrowInvalidCredentialsWhenEmailNotFound() {
         when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.empty());
 
         assertThrows(InvalidCredentialsException.class, () -> authService.login(loginRequestDTO));
 
         verify(memberRepository).findByEmail(loginRequestDTO.getEmail());
         verify(passwordEncoder, never()).matches(anyString(), anyString());
-        verify(jwtService, never()).generateToken(any());
+        verify(jwtService, never()).generateToken(any(), anyString());
     }
 
     @Test
-    void shouldThrowInvalidCredentialsWhenPasswordDoesNotMatch() {
+    void login_shouldThrowInvalidCredentialsWhenPasswordDoesNotMatch() {
         when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.of(member));
         when(passwordEncoder.matches(loginRequestDTO.getPassword(), member.getPasswordHash())).thenReturn(false);
 
@@ -96,6 +142,7 @@ class AuthServiceTest {
 
         verify(memberRepository).findByEmail(loginRequestDTO.getEmail());
         verify(passwordEncoder).matches(loginRequestDTO.getPassword(), member.getPasswordHash());
-        verify(jwtService, never()).generateToken(any());
+        verify(jwtService, never()).generateToken(any(), anyString());
     }
 }
+

@@ -11,8 +11,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Collection;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,13 +48,56 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Bearer valid-token");
         when(jwtService.isTokenValid("valid-token")).thenReturn(true);
         when(jwtService.extractMemberId("valid-token")).thenReturn(memberId);
+        when(jwtService.extractPlatformRole("valid-token")).thenReturn("PLATFORM_MEMBER");
 
         jwtAuthenticationFilter.doFilter(request, response, filterChain);
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         assertNotNull(authentication);
         assertEquals(memberId.toString(), authentication.getPrincipal());
+        Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+        assertEquals(1, authorities.size());
+        assertEquals("ROLE_PLATFORM_MEMBER", authorities.iterator().next().getAuthority());
         verify(filterChain).doFilter(request, response);
+        verify(jwtService).extractPlatformRole("valid-token");
+    }
+
+    @Test
+    void shouldPopulateSecurityContextWithAdminRole() throws Exception {
+        UUID memberId = UUID.randomUUID();
+        request.addHeader("Authorization", "Bearer admin-token");
+        when(jwtService.isTokenValid("admin-token")).thenReturn(true);
+        when(jwtService.extractMemberId("admin-token")).thenReturn(memberId);
+        when(jwtService.extractPlatformRole("admin-token")).thenReturn("PLATFORM_ADMIN");
+
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        assertNotNull(authentication);
+        assertEquals(memberId.toString(), authentication.getPrincipal());
+        Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+        assertEquals(1, authorities.size());
+        assertEquals("ROLE_PLATFORM_ADMIN", authorities.iterator().next().getAuthority());
+        verify(filterChain).doFilter(request, response);
+        verify(jwtService).extractPlatformRole("admin-token");
+    }
+
+    @Test
+    void shouldPopulateSecurityContextWithEmptyAuthoritiesWhenPlatformRoleIsNull() throws Exception {
+        UUID memberId = UUID.randomUUID();
+        request.addHeader("Authorization", "Bearer legacy-token");
+        when(jwtService.isTokenValid("legacy-token")).thenReturn(true);
+        when(jwtService.extractMemberId("legacy-token")).thenReturn(memberId);
+        when(jwtService.extractPlatformRole("legacy-token")).thenReturn(null);
+
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        assertNotNull(authentication);
+        assertEquals(memberId.toString(), authentication.getPrincipal());
+        assertTrue(authentication.getAuthorities().isEmpty());
+        verify(filterChain).doFilter(request, response);
+        verify(jwtService).extractPlatformRole("legacy-token");
     }
 
     @Test
@@ -74,6 +119,7 @@ class JwtAuthenticationFilterTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         verify(filterChain).doFilter(request, response);
         verify(jwtService, never()).extractMemberId(anyString());
+        verify(jwtService, never()).extractPlatformRole(anyString());
     }
 
     @Test
@@ -87,3 +133,4 @@ class JwtAuthenticationFilterTest {
         verifyNoInteractions(jwtService);
     }
 }
+

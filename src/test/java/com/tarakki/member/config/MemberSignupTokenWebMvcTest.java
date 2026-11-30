@@ -7,6 +7,7 @@ import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.entity.Member;
 import com.tarakki.member.repository.MemberRepository;
+import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.serviceImpl.AuthServiceImpl;
 import com.tarakki.member.serviceImpl.JwtServiceImpl;
@@ -91,6 +92,9 @@ class MemberSignupTokenWebMvcTest {
 
     @MockitoBean
     private MemberRepository memberRepository;
+
+    @MockitoBean
+    private RoleRepository roleRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 

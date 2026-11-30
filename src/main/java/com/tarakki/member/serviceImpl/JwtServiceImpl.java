@@ -47,6 +47,27 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
+    public String generateToken(Member member, String platformRole) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + expirationMs);
+
+        return Jwts.builder()
+                .subject(member.getMemberId().toString())
+                .claim("firstName", member.getFirstName())
+                .claim("lastName", member.getLastName())
+                .claim("platformRole", platformRole)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
+    @Override
+    public String extractPlatformRole(String token) {
+        return (String) parseClaims(token).get("platformRole");
+    }
+
+    @Override
     public long getExpiresInSeconds() {
         return expirationMs / 1000;
     }

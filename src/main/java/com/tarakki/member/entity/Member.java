@@ -53,4 +53,7 @@ public class Member {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Column(name = "member_role_id")
+    private Long memberRoleId;
 }

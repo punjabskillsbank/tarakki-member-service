@@ -6,6 +6,7 @@ import com.tarakki.member.dto.LoginResponseDTO;
 import com.tarakki.member.entity.Member;
 import com.tarakki.member.exception.InvalidCredentialsException;
 import com.tarakki.member.repository.MemberRepository;
+import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.AuthService;
 import com.tarakki.member.service.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
+    private static final String DEFAULT_PLATFORM_ROLE = "PLATFORM_MEMBER";
+
     private final MemberRepository memberRepository;
+    private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final ModelMapper modelMapper;
@@ -35,7 +39,14 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidCredentialsException();
         }
 
-        String token = jwtService.generateToken(member);
+        String platformRole = DEFAULT_PLATFORM_ROLE;
+        if (member.getMemberRoleId() != null) {
+            platformRole = roleRepository.findByRoleId(member.getMemberRoleId())
+                    .map(role -> role.getRoleName())
+                    .orElse(DEFAULT_PLATFORM_ROLE);
+        }
+
+        String token = jwtService.generateToken(member, platformRole);
         MemberDTO memberDTO = modelMapper.map(member, MemberDTO.class);
 
         return new LoginResponseDTO(token, "Bearer", expirationMs / 1000, memberDTO);
