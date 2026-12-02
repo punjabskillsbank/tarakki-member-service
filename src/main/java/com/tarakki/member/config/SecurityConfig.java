@@ -1,6 +1,7 @@
 package com.tarakki.member.config;
 
 import com.tarakki.member.filter.JwtAuthenticationFilter;
+import com.tarakki.member.filter.SupportServiceFilter;
 import com.tarakki.member.service.JwtService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,10 @@ public class SecurityConfig {
     // Signup needs to know whether an email is already registered before the user has a token.
     private static final String[] PUBLIC_GET_ENDPOINTS = {"/api/members/email/*"};
 
+    // Designated internal endpoint validated by SupportServiceFilter.
+    private static final String SUPPORT_SERVICE_MEMBER_BY_ID_PATTERN =
+            "/api/members/{memberId:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
+
     private final JwtService jwtService;
 
     @Value("${cors.allowed-origins:}")
@@ -56,13 +61,15 @@ public class SecurityConfig {
                         .requestMatchers(SWAGGER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.GET, SUPPORT_SERVICE_MEMBER_BY_ID_PATTERN).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exception -> exception.authenticationEntryPoint((request, response, authException) -> {
                     response.setContentType(MediaType.TEXT_PLAIN_VALUE);
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.getWriter().write("Authentication required");
                 }))
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new SupportServiceFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
