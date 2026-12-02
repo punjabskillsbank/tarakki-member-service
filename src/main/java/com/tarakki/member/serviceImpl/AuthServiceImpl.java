@@ -1,6 +1,8 @@
 package com.tarakki.member.serviceImpl;
 
 import com.tarakki.common.dto.MemberDTO;
+import com.tarakki.common.entity.Role;
+import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;
 import com.tarakki.member.entity.Member;
@@ -18,8 +20,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
-
-    private static final String DEFAULT_PLATFORM_ROLE = "PLATFORM_MEMBER";
 
     private final MemberRepository memberRepository;
     private final RoleRepository roleRepository;
@@ -39,11 +39,11 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidCredentialsException();
         }
 
-        String platformRole = DEFAULT_PLATFORM_ROLE;
+        String platformRole = RoleCodes.PLATFORM_MEMBER;
         if (member.getMemberRoleId() != null) {
             platformRole = roleRepository.findByRoleId(member.getMemberRoleId())
-                    .map(role -> role.getRoleName())
-                    .orElse(DEFAULT_PLATFORM_ROLE);
+                    .map(Role::getRoleName)
+                    .orElse(RoleCodes.PLATFORM_MEMBER);
         }
 
         String token = jwtService.generateToken(member, platformRole);

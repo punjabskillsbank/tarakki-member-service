@@ -1,10 +1,10 @@
 package com.tarakki.member.Service;
 
 import com.tarakki.common.dto.MemberDTO;
+import com.tarakki.common.entity.Role;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;
 import com.tarakki.member.entity.Member;
-import com.tarakki.member.entity.Role;
 import com.tarakki.member.exception.InvalidCredentialsException;
 import com.tarakki.member.repository.MemberRepository;
 import com.tarakki.member.repository.RoleRepository;

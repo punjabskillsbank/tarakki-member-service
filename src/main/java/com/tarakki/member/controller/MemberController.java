@@ -11,8 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,6 +30,7 @@ public class MemberController {
         return new ResponseEntity<>(result, HttpStatus.CREATED);
     }
 
+    @PreAuthorize("@access.isSelf(#memberId) or hasAuthority(T(com.tarakki.common.security.PermissionCodes).CAN_READ_ANY_MEMBER_PROFILE)")
     @GetMapping("/{memberId}")
     public ResponseEntity<MemberDTO> getMemberDetailsByMemberId(@PathVariable UUID memberId) {
         MemberDTO memberDTO = memberService.getMemberDetailsByMemberId(memberId);
@@ -43,12 +43,14 @@ public class MemberController {
         return ResponseEntity.ok(result);
     }
 
+    @PreAuthorize("hasAuthority(T(com.tarakki.common.security.PermissionCodes).CAN_LIST_ANY_MEMBER)")
     @GetMapping
     public ResponseEntity<List<MemberDTO>> getAllMembers() {
         List<MemberDTO> members = memberService.getAllMembers();
         return ResponseEntity.ok(members);
     }
 
+    @PreAuthorize("@access.isSelf(#memberId) or hasRole(T(com.tarakki.common.security.RoleCodes).PLATFORM_ADMIN)")
     @Auditable(eventName = "MEMBER_DELETED" , entityName = "MEMBER" , entityClass = Member.class , entityIdArgSpel = "#memberId")
     @DeleteMapping("/{memberId}")
     public ResponseEntity<String> deleteMember(@PathVariable UUID memberId) {
@@ -56,6 +58,7 @@ public class MemberController {
         return ResponseEntity.ok("Member deleted successfully with id: " + memberId);
     }
 
+    @PreAuthorize("@access.isSelf(#memberId) or hasRole(T(com.tarakki.common.security.RoleCodes).PLATFORM_ADMIN)")
     @Auditable(eventName = "MEMBER_UPDATED" , entityName = "MEMBER" , entityClass = Member.class , entityIdArgSpel = "#memberId")
     @PatchMapping("/{memberId}")
     public ResponseEntity<MemberDTO> updateMemberByMemberId(@PathVariable UUID memberId, @Valid @RequestBody MemberUpdateDTO memberRequestDTO) {

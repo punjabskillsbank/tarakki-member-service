@@ -1,13 +1,19 @@
 package com.tarakki.member.Service;
 
 import com.tarakki.member.dto.MemberUpdateDTO;
+import com.tarakki.member.dto.PlatformRoleResponseDTO;
+import com.tarakki.member.dto.PlatformRoleUpdateDTO;
 import com.tarakki.member.entity.Member;
+import com.tarakki.member.exception.InvalidPlatformRoleException;
 import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.common.dto.MemberDTO;
+import com.tarakki.common.entity.Role;
+import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.dto.MemberSignupResponseDTO;
 import com.tarakki.member.exception.MemberEmailAlreadyExistsException;
 import com.tarakki.member.repository.MemberRepository;
+import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.serviceImpl.MemberServiceImpl;
 import com.tarakki.member.util.MemberTestDataFactory;
@@ -18,9 +24,7 @@ import org.modelmapper.ModelMapper;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.modelmapper.config.Configuration;
 import org.springframework.dao.DuplicateKeyException;
-import org.modelmapper.config.Configuration;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +40,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class MemberServiceTest {
     @Mock
     private MemberRepository memberRepository;
+
+    @Mock
+    private RoleRepository roleRepository;
 
     @Mock
     private ModelMapper modelMapper;
@@ -85,7 +92,7 @@ class MemberServiceTest {
         when(modelMapper.map(any(Member.class), eq(MemberSignupResponseDTO.class)))
                 .thenReturn(signupDto);
 
-        when(jwtService.generateToken(member)).thenReturn("signup-jwt");
+        when(jwtService.generateToken(member, RoleCodes.PLATFORM_MEMBER)).thenReturn("signup-jwt");
         when(jwtService.getExpiresInSeconds()).thenReturn(3600L);
 
         MemberSignupResponseDTO result = memberService.createMember(requestDto);
@@ -103,7 +110,7 @@ class MemberServiceTest {
         verify(passwordEncoder).encode(requestDto.getPasswordHash());
         verify(memberRepository).save(any(Member.class));
         verify(modelMapper).map(any(Member.class), eq(MemberSignupResponseDTO.class));
-        verify(jwtService).generateToken(member);
+        verify(jwtService).generateToken(member, RoleCodes.PLATFORM_MEMBER);
         verify(jwtService).getExpiresInSeconds();
     }
 
@@ -122,7 +129,7 @@ class MemberServiceTest {
                 .thenReturn(savedMember);
         when(modelMapper.map(savedMember, MemberSignupResponseDTO.class))
                 .thenReturn(new MemberSignupResponseDTO());
-        when(jwtService.generateToken(savedMember)).thenReturn("signup-jwt");
+        when(jwtService.generateToken(savedMember, RoleCodes.PLATFORM_MEMBER)).thenReturn("signup-jwt");
         when(jwtService.getExpiresInSeconds()).thenReturn(3600L);
 
         MemberSignupResponseDTO result = memberService.createMember(requestDto);
@@ -132,8 +139,8 @@ class MemberServiceTest {
         assertNotEquals(requestDto.getPasswordHash(), unsavedMember.getPasswordHash());
 
         // the token must carry the database-assigned id of the saved row, never the unsaved copy
-        verify(jwtService).generateToken(savedMember);
-        verify(jwtService, never()).generateToken(unsavedMember);
+        verify(jwtService).generateToken(savedMember, RoleCodes.PLATFORM_MEMBER);
+        verify(jwtService, never()).generateToken(unsavedMember, RoleCodes.PLATFORM_MEMBER);
         verify(memberRepository).save(unsavedMember);
     }
 
@@ -149,13 +156,13 @@ class MemberServiceTest {
                 .thenReturn(member);
         when(modelMapper.map(any(Member.class), eq(MemberSignupResponseDTO.class)))
                 .thenReturn(signupDto);
-        when(jwtService.generateToken(member))
+        when(jwtService.generateToken(member, RoleCodes.PLATFORM_MEMBER))
                 .thenThrow(new IllegalStateException("signing failure"));
 
         assertThrows(IllegalStateException.class, () -> memberService.createMember(requestDto));
 
         verify(memberRepository).save(any(Member.class));
-        verify(jwtService).generateToken(member);
+        verify(jwtService).generateToken(member, RoleCodes.PLATFORM_MEMBER);
         verify(jwtService, never()).getExpiresInSeconds();
     }
 
@@ -316,5 +323,60 @@ class MemberServiceTest {
         verify(memberRepository, times(2)).save(member);
         verifyNoInteractions(passwordEncoder);
 
+    }
+
+    @Test
+    void updateMemberPlatformRole_shouldAssignAdminRoleWhenRequested() {
+        Role adminRole = new Role(1L, RoleCodes.PLATFORM_ADMIN, "Full admin");
+        when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
+        when(roleRepository.findByRoleName(RoleCodes.PLATFORM_ADMIN)).thenReturn(Optional.of(adminRole));
+        when(memberRepository.save(member)).thenReturn(member);
+
+        PlatformRoleResponseDTO result = memberService.updateMemberPlatformRole(
+                memberId, new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_ADMIN));
+
+        assertEquals(memberId, result.getMemberId());
+        assertEquals(RoleCodes.PLATFORM_ADMIN, result.getPlatformRole());
+        assertEquals(1L, member.getMemberRoleId());
+        verify(memberRepository).findById(memberId);
+        verify(roleRepository).findByRoleName(RoleCodes.PLATFORM_ADMIN);
+        verify(memberRepository).save(member);
+    }
+
+    @Test
+    void updateMemberPlatformRole_shouldClearMemberRoleIdWhenDemotingToPlatformMemberAndRoleNotSeeded() {
+        member.setMemberRoleId(1L);
+        when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
+        when(roleRepository.findByRoleName(RoleCodes.PLATFORM_MEMBER)).thenReturn(Optional.empty());
+        when(memberRepository.save(member)).thenReturn(member);
+
+        PlatformRoleResponseDTO result = memberService.updateMemberPlatformRole(
+                memberId, new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_MEMBER));
+
+        assertEquals(memberId, result.getMemberId());
+        assertEquals(RoleCodes.PLATFORM_MEMBER, result.getPlatformRole());
+        assertNull(member.getMemberRoleId());
+        verify(memberRepository).findById(memberId);
+        verify(roleRepository).findByRoleName(RoleCodes.PLATFORM_MEMBER);
+        verify(memberRepository).save(member);
+    }
+
+    @Test
+    void updateMemberPlatformRole_shouldThrowInvalidPlatformRoleExceptionForNonPlatformRole() {
+        assertThrows(InvalidPlatformRoleException.class,
+                () -> memberService.updateMemberPlatformRole(memberId, new PlatformRoleUpdateDTO(RoleCodes.ORG_OWNER)));
+
+        verifyNoInteractions(memberRepository, roleRepository);
+    }
+
+    @Test
+    void updateMemberPlatformRole_shouldThrowMemberNotFoundExceptionWhenMemberMissing() {
+        when(memberRepository.findById(memberId)).thenReturn(Optional.empty());
+
+        assertThrows(MemberNotFoundException.class,
+                () -> memberService.updateMemberPlatformRole(memberId, new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_ADMIN)));
+
+        verify(memberRepository).findById(memberId);
+        verify(memberRepository, never()).save(any());
     }
 }

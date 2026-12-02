@@ -1,6 +1,8 @@
 package com.tarakki.member.controller;
 
 import com.tarakki.common.dto.MemberDTO;
+import com.tarakki.common.security.PermissionCodes;
+import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;
 import com.tarakki.member.exception.InvalidCredentialsException;
@@ -13,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
@@ -93,5 +96,24 @@ class AuthControllerTest {
         mockMvc.perform(get("/api/auth/me").principal(principal))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(memberDTO.getEmail()));
+    }
+
+    @Test
+    void shouldReturnCurrentMemberPermissionsWhenAuthenticated() throws Exception {
+        UUID memberId = UUID.randomUUID();
+        UsernamePasswordAuthenticationToken principal = new UsernamePasswordAuthenticationToken(
+                memberId.toString(),
+                null,
+                List.of(
+                        new SimpleGrantedAuthority("ROLE_" + RoleCodes.PLATFORM_ADMIN),
+                        new SimpleGrantedAuthority(PermissionCodes.CAN_READ_ANY_MEMBER_PROFILE),
+                        new SimpleGrantedAuthority(PermissionCodes.CAN_LIST_ANY_MEMBER)));
+
+        mockMvc.perform(get("/api/auth/me/permissions").principal(principal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(memberId.toString()))
+                .andExpect(jsonPath("$.platformRole").value(RoleCodes.PLATFORM_ADMIN))
+                .andExpect(jsonPath("$.permissions[0]").value(PermissionCodes.CAN_LIST_ANY_MEMBER))
+                .andExpect(jsonPath("$.permissions[1]").value(PermissionCodes.CAN_READ_ANY_MEMBER_PROFILE));
     }
 }
