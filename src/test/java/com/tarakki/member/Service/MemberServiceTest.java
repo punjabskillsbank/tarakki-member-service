@@ -1,19 +1,14 @@
 package com.tarakki.member.Service;
 
 import com.tarakki.member.dto.MemberUpdateDTO;
-import com.tarakki.member.dto.PlatformRoleResponseDTO;
-import com.tarakki.member.dto.PlatformRoleUpdateDTO;
 import com.tarakki.member.entity.Member;
-import com.tarakki.member.exception.InvalidPlatformRoleException;
 import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.common.dto.MemberDTO;
-import com.tarakki.common.entity.Role;
 import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.dto.MemberSignupResponseDTO;
 import com.tarakki.member.exception.MemberEmailAlreadyExistsException;
 import com.tarakki.member.repository.MemberRepository;
-import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.serviceImpl.MemberServiceImpl;
 import com.tarakki.member.util.MemberTestDataFactory;
@@ -40,9 +35,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class MemberServiceTest {
     @Mock
     private MemberRepository memberRepository;
-
-    @Mock
-    private RoleRepository roleRepository;
 
     @Mock
     private ModelMapper modelMapper;
@@ -323,60 +315,5 @@ class MemberServiceTest {
         verify(memberRepository, times(2)).save(member);
         verifyNoInteractions(passwordEncoder);
 
-    }
-
-    @Test
-    void updateMemberPlatformRole_shouldAssignAdminRoleWhenRequested() {
-        Role adminRole = new Role(1L, RoleCodes.PLATFORM_ADMIN, "Full admin");
-        when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
-        when(roleRepository.findByRoleName(RoleCodes.PLATFORM_ADMIN)).thenReturn(Optional.of(adminRole));
-        when(memberRepository.save(member)).thenReturn(member);
-
-        PlatformRoleResponseDTO result = memberService.updateMemberPlatformRole(
-                memberId, new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_ADMIN));
-
-        assertEquals(memberId, result.getMemberId());
-        assertEquals(RoleCodes.PLATFORM_ADMIN, result.getPlatformRole());
-        assertEquals(1L, member.getMemberRoleId());
-        verify(memberRepository).findById(memberId);
-        verify(roleRepository).findByRoleName(RoleCodes.PLATFORM_ADMIN);
-        verify(memberRepository).save(member);
-    }
-
-    @Test
-    void updateMemberPlatformRole_shouldClearMemberRoleIdWhenDemotingToPlatformMemberAndRoleNotSeeded() {
-        member.setMemberRoleId(1L);
-        when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
-        when(roleRepository.findByRoleName(RoleCodes.PLATFORM_MEMBER)).thenReturn(Optional.empty());
-        when(memberRepository.save(member)).thenReturn(member);
-
-        PlatformRoleResponseDTO result = memberService.updateMemberPlatformRole(
-                memberId, new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_MEMBER));
-
-        assertEquals(memberId, result.getMemberId());
-        assertEquals(RoleCodes.PLATFORM_MEMBER, result.getPlatformRole());
-        assertNull(member.getMemberRoleId());
-        verify(memberRepository).findById(memberId);
-        verify(roleRepository).findByRoleName(RoleCodes.PLATFORM_MEMBER);
-        verify(memberRepository).save(member);
-    }
-
-    @Test
-    void updateMemberPlatformRole_shouldThrowInvalidPlatformRoleExceptionForNonPlatformRole() {
-        assertThrows(InvalidPlatformRoleException.class,
-                () -> memberService.updateMemberPlatformRole(memberId, new PlatformRoleUpdateDTO(RoleCodes.ORG_OWNER)));
-
-        verifyNoInteractions(memberRepository, roleRepository);
-    }
-
-    @Test
-    void updateMemberPlatformRole_shouldThrowMemberNotFoundExceptionWhenMemberMissing() {
-        when(memberRepository.findById(memberId)).thenReturn(Optional.empty());
-
-        assertThrows(MemberNotFoundException.class,
-                () -> memberService.updateMemberPlatformRole(memberId, new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_ADMIN)));
-
-        verify(memberRepository).findById(memberId);
-        verify(memberRepository, never()).save(any());
     }
 }

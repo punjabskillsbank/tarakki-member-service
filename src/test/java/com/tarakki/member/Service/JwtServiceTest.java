@@ -116,25 +116,19 @@ class JwtServiceTest {
     }
 
     @Test
-    void generateToken_shouldEmbedPlatformRoleClaimWhenRoleProvided() {
+    void generateToken_shouldEmbedRoleClaimWhenRoleProvided() {
         String token = jwtService.generateToken(member, "PLATFORM_ADMIN");
 
         Claims claims = Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(token).getPayload();
-        assertEquals("PLATFORM_ADMIN", claims.get("platformRole", String.class));
+        assertEquals("PLATFORM_ADMIN", claims.get("role", String.class));
     }
 
     @Test
-    void extractPlatformRole_shouldReturnRoleFromToken() {
-        String token = jwtService.generateToken(member, "PLATFORM_MEMBER");
-
-        assertEquals("PLATFORM_MEMBER", jwtService.extractPlatformRole(token));
-    }
-
-    @Test
-    void extractPlatformRole_shouldReturnNullWhenClaimAbsent() {
+    void generateToken_shouldOmitRoleClaimWhenNoRoleProvided() {
         String token = jwtService.generateToken(member);
 
-        assertNull(jwtService.extractPlatformRole(token));
+        Claims claims = Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(token).getPayload();
+        assertNull(claims.get("role", String.class));
     }
 
     private SecretKey signingKey() {

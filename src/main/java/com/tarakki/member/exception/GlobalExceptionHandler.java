@@ -38,9 +38,4 @@ public class GlobalExceptionHandler {
     public ResponseEntity<String> handleInvalidCredentialsException(InvalidCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
     }
-
-    @ExceptionHandler(InvalidPlatformRoleException.class)
-    public ResponseEntity<String> handleInvalidPlatformRoleException(InvalidPlatformRoleException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
 }

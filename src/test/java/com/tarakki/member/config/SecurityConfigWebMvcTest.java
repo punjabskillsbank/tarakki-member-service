@@ -4,15 +4,13 @@ import com.jayway.jsonpath.JsonPath;
 import com.tarakki.common.dto.MemberDTO;
 import com.tarakki.common.security.PermissionCodes;
 import com.tarakki.common.security.RoleCodes;
-import com.tarakki.member.controller.AdminMemberController;
+import com.tarakki.common.security.config.SecurityAutoConfiguration;
 import com.tarakki.member.controller.AuthController;
 import com.tarakki.member.controller.MemberController;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.dto.MemberSignupResponseDTO;
 import com.tarakki.member.dto.MemberUpdateDTO;
-import com.tarakki.member.dto.PlatformRoleResponseDTO;
-import com.tarakki.member.dto.PlatformRoleUpdateDTO;
 import com.tarakki.member.entity.Member;
 import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.member.repository.MemberRepository;
@@ -68,8 +66,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {AuthController.class, MemberController.class, AdminMemberController.class})
-@Import({SecurityConfig.class, JwtServiceImpl.class, AuthServiceImpl.class})
+@WebMvcTest(controllers = {AuthController.class, MemberController.class})
+@Import({SecurityConfig.class, SecurityAutoConfiguration.class, JwtServiceImpl.class, AuthServiceImpl.class})
 @TestPropertySource(properties = {
         "jwt.secret=" + SecurityConfigWebMvcTest.SECRET,
         "jwt.expiration-ms=3600000",
@@ -188,13 +186,6 @@ class SecurityConfigWebMvcTest {
     }
 
     @Test
-    void shouldRejectPlatformRoleUpdateWithoutToken() throws Exception {
-        assertRejected(patch("/api/admin/members/" + member.getMemberId() + "/platform-role")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"roleName\":\"PLATFORM_ADMIN\"}"));
-    }
-
-    @Test
     void shouldRejectUnknownPathWithoutToken() throws Exception {
         assertRejected(get("/api/does-not-exist"));
     }
@@ -218,22 +209,16 @@ class SecurityConfigWebMvcTest {
     }
 
     @Test
-    void shouldAllowAdminToUpdatePlatformRole() throws Exception {
+    void shouldForbidAdminFromUpdatingOrDeletingAnotherMember() throws Exception {
         String adminToken = jwtService.generateToken(adminMember, RoleCodes.PLATFORM_ADMIN);
-        PlatformRoleUpdateDTO request = new PlatformRoleUpdateDTO(RoleCodes.PLATFORM_ADMIN);
-        PlatformRoleResponseDTO response = new PlatformRoleResponseDTO(member.getMemberId(), RoleCodes.PLATFORM_ADMIN);
-        when(memberService.updateMemberPlatformRole(eq(member.getMemberId()), any(PlatformRoleUpdateDTO.class)))
-                .thenReturn(response);
+        MemberUpdateDTO updateDTO = MemberTestDataFactory.createMemberUpdateDTO();
 
-        mockMvc.perform(patch("/api/admin/members/" + member.getMemberId() + "/platform-role")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.memberId").value(member.getMemberId().toString()))
-                .andExpect(jsonPath("$.platformRole").value(RoleCodes.PLATFORM_ADMIN));
-
-        verify(memberService).updateMemberPlatformRole(eq(member.getMemberId()), any(PlatformRoleUpdateDTO.class));
+        assertForbidden(patch("/api/members/" + member.getMemberId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updateDTO)));
+        assertForbidden(delete("/api/members/" + member.getMemberId())
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)));
     }
 
     @Test
@@ -310,16 +295,6 @@ class SecurityConfigWebMvcTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateDTO)));
         assertForbidden(delete("/api/members/" + otherMemberId).header(HttpHeaders.AUTHORIZATION, bearer(token)));
-    }
-
-    @Test
-    void shouldForbidNonAdminFromAssigningPlatformRole() throws Exception {
-        String token = jwtService.generateToken(member, RoleCodes.PLATFORM_MEMBER);
-
-        assertForbidden(patch("/api/admin/members/" + member.getMemberId() + "/platform-role")
-                .header(HttpHeaders.AUTHORIZATION, bearer(token))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"roleName\":\"PLATFORM_ADMIN\"}"));
     }
 
     // ---------- bad tokens are all rejected ----------

@@ -8,11 +8,9 @@ public interface JwtService {
 
     String generateToken(Member member);
 
-    String generateToken(Member member, String platformRole);
+    String generateToken(Member member, String role);
 
     UUID extractMemberId(String token);
-
-    String extractPlatformRole(String token);
 
     boolean isTokenValid(String token);
 

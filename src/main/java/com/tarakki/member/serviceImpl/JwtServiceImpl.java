@@ -3,6 +3,7 @@ package com.tarakki.member.serviceImpl;
 import com.tarakki.member.entity.Member;
 import com.tarakki.member.service.JwtService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -33,38 +34,31 @@ public class JwtServiceImpl implements JwtService {
 
     @Override
     public String generateToken(Member member) {
+        return buildToken(member, null);
+    }
+
+    @Override
+    public String generateToken(Member member, String role) {
+        return buildToken(member, role);
+    }
+
+    private String buildToken(Member member, String role) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
 
-        return Jwts.builder()
+        JwtBuilder builder = Jwts.builder()
                 .subject(member.getMemberId().toString())
                 .claim("firstName", member.getFirstName())
                 .claim("lastName", member.getLastName())
                 .issuedAt(now)
                 .expiration(expiry)
-                .signWith(signingKey, Jwts.SIG.HS256)
-                .compact();
-    }
+                .signWith(signingKey, Jwts.SIG.HS256);
 
-    @Override
-    public String generateToken(Member member, String platformRole) {
-        Date now = new Date();
-        Date expiry = new Date(now.getTime() + expirationMs);
+        if (role != null && !role.isBlank()) {
+            builder.claim("role", role);
+        }
 
-        return Jwts.builder()
-                .subject(member.getMemberId().toString())
-                .claim("firstName", member.getFirstName())
-                .claim("lastName", member.getLastName())
-                .claim("platformRole", platformRole)
-                .issuedAt(now)
-                .expiration(expiry)
-                .signWith(signingKey, Jwts.SIG.HS256)
-                .compact();
-    }
-
-    @Override
-    public String extractPlatformRole(String token) {
-        return (String) parseClaims(token).get("platformRole");
+        return builder.compact();
     }
 
     @Override

@@ -1,6 +1,5 @@
 package com.tarakki.member.config;
 
-import com.tarakki.common.security.AccessChecker;
 import com.tarakki.member.filter.JwtAuthenticationFilter;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.service.PlatformAuthorityService;
@@ -77,11 +76,6 @@ public class SecurityConfig {
                         new JwtAuthenticationFilter(jwtService, platformAuthorityService),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
-    }
-
-    @Bean(name = "access")
-    public AccessChecker accessChecker() {
-        return new AccessChecker();
     }
 
     @Bean
