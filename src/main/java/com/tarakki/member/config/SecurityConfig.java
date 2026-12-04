@@ -2,6 +2,7 @@ package com.tarakki.member.config;
 
 import com.tarakki.member.filter.JwtAuthenticationFilter;
 import com.tarakki.member.service.JwtService;
+import com.tarakki.member.service.PlatformAuthorityService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -23,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -40,6 +43,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_GET_ENDPOINTS = {"/api/members/email/*"};
 
     private final JwtService jwtService;
+    private final PlatformAuthorityService platformAuthorityService;
 
     @Value("${cors.allowed-origins:}")
     private String allowedOrigins;
@@ -57,12 +61,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .anyRequest().authenticated())
-                .exceptionHandling(exception -> exception.authenticationEntryPoint((request, response, authException) -> {
-                    response.setContentType(MediaType.TEXT_PLAIN_VALUE);
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.getWriter().write("Authentication required");
-                }))
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setContentType(MediaType.TEXT_PLAIN_VALUE);
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.getWriter().write("Authentication required");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setContentType(MediaType.TEXT_PLAIN_VALUE);
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.getWriter().write("Access denied");
+                        }))
+                .addFilterBefore(
+                        new JwtAuthenticationFilter(jwtService, platformAuthorityService),
+                        UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
