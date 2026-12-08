@@ -36,6 +36,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
@@ -128,8 +129,58 @@ class SecurityConfigWebMvcTest {
     }
 
     @Test
+    void shouldAllowGetMemberByIdWithSupportServiceHeader() throws Exception {
+        mockMvc.perform(get("/api/members/" + member.getMemberId())
+                        .header("X-Internal-Service", "support-service"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(member.getMemberId().toString()))
+                .andExpect(jsonPath("$.email").value(memberDTO.getEmail()));
+
+        verify(memberService).getMemberDetailsByMemberId(member.getMemberId());
+    }
+
+    @Test
     void shouldRejectGetMemberByIdWithoutToken() throws Exception {
-        assertRejected(get("/api/members/" + member.getMemberId()));
+        mockMvc.perform(get("/api/members/" + member.getMemberId()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void shouldRejectGetMemberByIdWithInvalidSupportServiceHeader() throws Exception {
+        mockMvc.perform(get("/api/members/" + member.getMemberId())
+                        .header("X-Internal-Service", "another-service"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void shouldRejectGetMemberByIdWithEmptySupportServiceHeader() throws Exception {
+        mockMvc.perform(get("/api/members/" + member.getMemberId())
+                        .header("X-Internal-Service", ""))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void shouldRejectPostToMemberByIdPathWithoutToken() throws Exception {
+        assertRejected(post("/api/members/" + member.getMemberId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"));
+    }
+
+    @Test
+    void shouldRejectSimilarAndMalformedMemberByIdPathsWithoutToken() throws Exception {
+        assertRejected(get("/api/members/" + member.getMemberId() + "/extra"));
+        assertRejected(get("/api/members/" + member.getMemberId() + "/"));
+        assertRejected(get("/api/members/not-a-uuid"));
+        assertRejected(get(URI.create("/api/members/" + member.getMemberId() + "%20")));
+        mockMvc.perform(get("/api/members/%2e%2e"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(memberService);
     }
 
     @Test
