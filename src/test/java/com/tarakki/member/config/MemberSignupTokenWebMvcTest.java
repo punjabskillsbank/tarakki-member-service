@@ -1,13 +1,17 @@
 package com.tarakki.member.config;
 
 import com.jayway.jsonpath.JsonPath;
+import com.tarakki.common.security.RoleCodes;
+import com.tarakki.common.security.config.SecurityAutoConfiguration;
 import com.tarakki.member.controller.AuthController;
 import com.tarakki.member.controller.MemberController;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.entity.Member;
 import com.tarakki.member.repository.MemberRepository;
+import com.tarakki.member.repository.RoleRepository;
 import com.tarakki.member.service.JwtService;
+import com.tarakki.member.service.PlatformAuthorityService;
 import com.tarakki.member.serviceImpl.AuthServiceImpl;
 import com.tarakki.member.serviceImpl.JwtServiceImpl;
 import com.tarakki.member.serviceImpl.MemberServiceImpl;
@@ -25,6 +29,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -37,6 +42,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -62,8 +68,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * actual response body and that the returned token really authenticates the new member.
  */
 @WebMvcTest(controllers = {AuthController.class, MemberController.class})
-@Import({SecurityConfig.class, ModelMapperConfig.class, JwtServiceImpl.class, AuthServiceImpl.class,
-        MemberServiceImpl.class})
+@Import({SecurityConfig.class, SecurityAutoConfiguration.class, ModelMapperConfig.class, JwtServiceImpl.class,
+        AuthServiceImpl.class, MemberServiceImpl.class})
 @TestPropertySource(properties = {
         "jwt.secret=" + MemberSignupTokenWebMvcTest.SECRET,
         "jwt.expiration-ms=3600000",
@@ -92,6 +98,12 @@ class MemberSignupTokenWebMvcTest {
     @MockitoBean
     private MemberRepository memberRepository;
 
+    @MockitoBean
+    private RoleRepository roleRepository;
+
+    @MockitoBean
+    private PlatformAuthorityService platformAuthorityService;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private MockMvc mockMvc;
@@ -116,6 +128,8 @@ class MemberSignupTokenWebMvcTest {
         });
         when(memberRepository.findById(any(UUID.class))).thenAnswer(invocation -> Optional.ofNullable(savedMember));
         when(memberRepository.findByEmail(request.getEmail())).thenAnswer(invocation -> Optional.ofNullable(savedMember));
+        when(platformAuthorityService.getAuthoritiesForMember(any(UUID.class)))
+                .thenReturn(List.of(new SimpleGrantedAuthority("ROLE_" + RoleCodes.PLATFORM_MEMBER)));
     }
 
     // ---------- the token in the signup response ----------

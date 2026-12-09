@@ -1,16 +1,20 @@
 package com.tarakki.member.filter;
 
+import com.tarakki.common.security.PermissionCodes;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -50,6 +54,12 @@ public class SupportServiceFilter extends OncePerRequestFilter {
             response.getWriter().write("Forbidden");
             return;
         }
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                EXPECTED_SERVICE_ID,
+                null,
+                List.of(new SimpleGrantedAuthority(PermissionCodes.CAN_READ_ANY_MEMBER_PROFILE)));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
         filterChain.doFilter(request, response);
     }
