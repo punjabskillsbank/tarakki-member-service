@@ -51,7 +51,7 @@ public class MemberController {
         return new ResponseEntity<>(members, HttpStatus.OK);
     }
 
-    @PreAuthorize("@access.isSelf(#memberId)")
+    @PreAuthorize("@access.isSelf(#memberId) or hasAuthority('CAN_DELETE_MEMBER')")
     @Auditable(eventName = "MEMBER_DELETED" , entityName = "MEMBER" , entityClass = Member.class , entityIdArgSpel = "#memberId")
     @DeleteMapping("/{memberId}")
     public ResponseEntity<String> deleteMember(@PathVariable UUID memberId) {
@@ -59,7 +59,7 @@ public class MemberController {
         return new ResponseEntity<>("Member deleted successfully with id: " + memberId, HttpStatus.OK);
     }
 
-    @PreAuthorize("@access.isSelf(#memberId)")
+    @PreAuthorize("@access.isSelf(#memberId) or hasAuthority('CAN_UPDATE_MEMBER')")
     @Auditable(eventName = "MEMBER_UPDATED" , entityName = "MEMBER" , entityClass = Member.class , entityIdArgSpel = "#memberId")
     @PatchMapping("/{memberId}")
     public ResponseEntity<MemberDTO> updateMemberByMemberId(@PathVariable UUID memberId, @Valid @RequestBody MemberUpdateDTO memberRequestDTO) {

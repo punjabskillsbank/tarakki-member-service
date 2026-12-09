@@ -2,6 +2,7 @@ package com.tarakki.member.controller;
 
 import com.tarakki.common.dto.MemberDTO;
 import com.tarakki.common.security.CurrentMember;
+import com.tarakki.common.security.PermissionCodes;
 import com.tarakki.member.dto.AuthPermissionsResponseDTO;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;
@@ -32,7 +33,7 @@ public class AuthController {
         return new ResponseEntity<>(result, HttpStatus.OK);
     }
 
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() or hasAuthority('" + PermissionCodes.CAN_READ_ANY_MEMBER_PROFILE + "')")
     @GetMapping("/me")
     public ResponseEntity<MemberDTO> getCurrentMember() {
         MemberDTO result = memberService.getMemberDetailsByMemberId(CurrentMember.require());

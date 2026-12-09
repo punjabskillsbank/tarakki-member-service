@@ -43,6 +43,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
@@ -159,8 +160,59 @@ class SecurityConfigWebMvcTest {
     }
 
     @Test
+    void shouldAllowGetMemberByIdWithSupportServiceHeader() throws Exception {
+        mockMvc.perform(get("/api/members/" + member.getMemberId())
+                        .header("X-Internal-Service", "support-service"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(member.getMemberId().toString()))
+                .andExpect(jsonPath("$.email").value(memberDTO.getEmail()));
+
+        verify(memberService).getMemberDetailsByMemberId(member.getMemberId());
+    }
+
+    @Test
     void shouldRejectGetMemberByIdWithoutToken() throws Exception {
-        assertRejected(get("/api/members/" + member.getMemberId()));
+        mockMvc.perform(get("/api/members/" + member.getMemberId()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void shouldRejectGetMemberByIdWithInvalidSupportServiceHeader() throws Exception {
+        mockMvc.perform(get("/api/members/" + member.getMemberId())
+                        .header("X-Internal-Service", "another-service"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void shouldRejectGetMemberByIdWithEmptySupportServiceHeader() throws Exception {
+        mockMvc.perform(get("/api/members/" + member.getMemberId())
+                        .header("X-Internal-Service", ""))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void shouldRejectPostToMemberByIdPathWithoutToken() throws Exception {
+        assertRejected(post("/api/members/" + member.getMemberId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"));
+    }
+
+    @Test
+    void shouldRejectSimilarAndMalformedMemberByIdPathsWithoutToken() throws Exception {
+        assertRejected(get("/api/members/" + member.getMemberId() + "/extra"));
+        assertRejected(get("/api/members/" + member.getMemberId() + "/"));
+        assertRejected(get("/api/members/not-a-uuid"));
+        assertRejected(get(URI.create("/%61pi/members/" + member.getMemberId())));
+        assertRejected(get(URI.create("/api/members/" + member.getMemberId() + "%20")));
+        mockMvc.perform(get("/api/members/%2e%2e"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(memberService);
     }
 
     @Test
@@ -209,7 +261,35 @@ class SecurityConfigWebMvcTest {
     }
 
     @Test
-    void shouldForbidAdminFromUpdatingOrDeletingAnotherMember() throws Exception {
+    void shouldAllowCallerWithUpdateAndDeletePermissionsToModifyAnotherMember() throws Exception {
+        when(platformAuthorityService.getAuthoritiesForMember(adminMember.getMemberId()))
+                .thenReturn(List.of(
+                        new SimpleGrantedAuthority("ROLE_" + RoleCodes.PLATFORM_ADMIN),
+                        new SimpleGrantedAuthority("CAN_UPDATE_MEMBER"),
+                        new SimpleGrantedAuthority("CAN_DELETE_MEMBER")));
+        String adminToken = jwtService.generateToken(adminMember, RoleCodes.PLATFORM_ADMIN);
+        MemberUpdateDTO updateDTO = MemberTestDataFactory.createMemberUpdateDTO();
+        when(memberService.updateMemberByMemberId(eq(member.getMemberId()), any(MemberUpdateDTO.class)))
+                .thenReturn(memberDTO);
+        doNothing().when(memberService).deleteMember(member.getMemberId());
+
+        mockMvc.perform(patch("/api/members/" + member.getMemberId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateDTO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(memberDTO.getEmail()));
+
+        mockMvc.perform(delete("/api/members/" + member.getMemberId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk());
+
+        verify(memberService).updateMemberByMemberId(eq(member.getMemberId()), any(MemberUpdateDTO.class));
+        verify(memberService).deleteMember(member.getMemberId());
+    }
+
+    @Test
+    void shouldForbidAdminWithoutUpdateOrDeletePermissionsFromModifyingAnotherMember() throws Exception {
         String adminToken = jwtService.generateToken(adminMember, RoleCodes.PLATFORM_ADMIN);
         MemberUpdateDTO updateDTO = MemberTestDataFactory.createMemberUpdateDTO();
 

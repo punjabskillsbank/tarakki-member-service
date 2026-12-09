@@ -1,6 +1,7 @@
 package com.tarakki.member.config;
 
 import com.tarakki.member.filter.JwtAuthenticationFilter;
+import com.tarakki.member.filter.SupportServiceFilter;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.service.PlatformAuthorityService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -74,7 +75,8 @@ public class SecurityConfig {
                         }))
                 .addFilterBefore(
                         new JwtAuthenticationFilter(jwtService, platformAuthorityService),
-                        UsernamePasswordAuthenticationFilter.class);
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new SupportServiceFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
