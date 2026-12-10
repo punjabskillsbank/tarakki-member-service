@@ -1,6 +1,7 @@
 package com.tarakki.member.config;
 
 import com.jayway.jsonpath.JsonPath;
+import com.tarakki.common.config.MapperConfig;
 import com.tarakki.member.controller.AuthController;
 import com.tarakki.member.controller.MemberController;
 import com.tarakki.member.dto.LoginRequestDTO;
@@ -62,7 +63,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * actual response body and that the returned token really authenticates the new member.
  */
 @WebMvcTest(controllers = {AuthController.class, MemberController.class})
-@Import({SecurityConfig.class, ModelMapperConfig.class, JwtServiceImpl.class, AuthServiceImpl.class,
+@Import({SecurityConfig.class, MapperConfig.class, JwtServiceImpl.class, AuthServiceImpl.class,
         MemberServiceImpl.class})
 @TestPropertySource(properties = {
         "jwt.secret=" + MemberSignupTokenWebMvcTest.SECRET,
