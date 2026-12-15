@@ -1,5 +1,6 @@
 package com.tarakki.member.serviceImpl;
 
+import com.tarakki.common.config.MapperConfig;
 import com.tarakki.common.dto.MemberDTO;
 import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;

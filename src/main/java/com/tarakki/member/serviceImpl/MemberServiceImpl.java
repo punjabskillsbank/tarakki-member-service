@@ -5,6 +5,7 @@ import com.tarakki.member.entity.Member;
 import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.common.dto.MemberDTO;
 
+import com.tarakki.common.config.MapperConfig;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.dto.MemberSignupResponseDTO;
 import com.tarakki.member.exception.MemberEmailAlreadyExistsException;
