@@ -83,7 +83,7 @@ class JwtServiceTest {
     @Test
     void isTokenValid_shouldReturnFalseWhenSignatureIsTampered() {
         String token = jwtService.generateToken(member);
-        String tampered = token.substring(0, token.length() - 1) + (token.endsWith("A") ? "B" : "A");
+        String tampered = token.substring(0, token.length() - 2) + (token.endsWith("AA") ? "BB" : "AA");
 
         assertFalse(jwtService.isTokenValid(tampered));
     }
@@ -113,6 +113,22 @@ class JwtServiceTest {
         String tokenWithoutSubject = buildTokenWithSubject(null);
 
         assertFalse(jwtService.isTokenValid(tokenWithoutSubject));
+    }
+
+    @Test
+    void generateToken_shouldEmbedRoleClaimWhenRoleProvided() {
+        String token = jwtService.generateToken(member, "PLATFORM_ADMIN");
+
+        Claims claims = Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(token).getPayload();
+        assertEquals("PLATFORM_ADMIN", claims.get("role", String.class));
+    }
+
+    @Test
+    void generateToken_shouldOmitRoleClaimWhenNoRoleProvided() {
+        String token = jwtService.generateToken(member);
+
+        Claims claims = Jwts.parser().verifyWith(signingKey()).build().parseSignedClaims(token).getPayload();
+        assertNull(claims.get("role", String.class));
     }
 
     private SecretKey signingKey() {

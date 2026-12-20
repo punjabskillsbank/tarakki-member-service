@@ -1,13 +1,13 @@
 package com.tarakki.member.serviceImpl;
 
-import com.tarakki.member.dto.MemberUpdateDTO;
-import com.tarakki.member.entity.Member;
-import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.common.dto.MemberDTO;
-
+import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.dto.MemberSignupResponseDTO;
+import com.tarakki.member.dto.MemberUpdateDTO;
+import com.tarakki.member.entity.Member;
 import com.tarakki.member.exception.MemberEmailAlreadyExistsException;
+import com.tarakki.member.exception.MemberNotFoundException;
 import com.tarakki.member.repository.MemberRepository;
 import com.tarakki.member.service.JwtService;
 import com.tarakki.member.service.MemberService;
@@ -36,7 +36,7 @@ public class MemberServiceImpl implements MemberService {
             member.setPasswordHash(passwordEncoder.encode(memberRequestDTO.getPasswordHash()));
             Member savedMember = memberRepository.save(member);
             MemberSignupResponseDTO response = modelMapper.map(savedMember, MemberSignupResponseDTO.class);
-            response.setToken(jwtService.generateToken(savedMember));
+            response.setToken(jwtService.generateToken(savedMember, RoleCodes.PLATFORM_MEMBER));
             response.setTokenType("Bearer");
             response.setExpiresIn(jwtService.getExpiresInSeconds());
             return response;

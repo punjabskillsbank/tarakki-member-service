@@ -7,7 +7,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
 
 @SpringBootApplication(scanBasePackages = {"com.tarakki.member"})
-@EntityScan(basePackages = {"com.tarakki.member.entity"})
+@EntityScan(basePackages = {"com.tarakki.member.entity", "com.tarakki.common.entity"})
 @Import(CorsConfig.class)
 public class TarakkiMemberServiceApplication {
 

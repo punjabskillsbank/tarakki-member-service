@@ -1,5 +1,6 @@
 package com.tarakki.member.filter;
 
+import com.tarakki.common.security.PermissionCodes;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,13 +10,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -49,7 +52,11 @@ class SupportServiceFilterTest {
         supportServiceFilter.doFilter(request, response, filterChain);
 
         assertEquals(200, response.getStatus());
-        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        assertNotNull(authentication);
+        assertEquals(SupportServiceFilter.EXPECTED_SERVICE_ID, authentication.getPrincipal());
+        assertTrue(authentication.getAuthorities().stream()
+                .anyMatch(authority -> PermissionCodes.CAN_READ_ANY_MEMBER_PROFILE.equals(authority.getAuthority())));
         verify(filterChain).doFilter(request, response);
     }
 
