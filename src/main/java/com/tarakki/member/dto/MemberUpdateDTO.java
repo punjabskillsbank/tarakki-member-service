@@ -1,6 +1,5 @@
 package com.tarakki.member.dto;
 
-import com.tarakki.common.enums.AccountStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;

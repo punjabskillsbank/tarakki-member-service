@@ -18,6 +18,7 @@ import org.springframework.security.core.GrantedAuthority;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,7 +65,7 @@ class PlatformAuthorityServiceTest {
         List<GrantedAuthority> result = platformAuthorityService.getAuthoritiesForMember(memberId);
 
         assertEquals(List.of("ROLE_" + RoleCodes.PLATFORM_MEMBER),
-                result.stream().map(GrantedAuthority::getAuthority).toList());
+                result.stream().map(authority -> authority.getAuthority()).toList());
         verify(memberRepository).findById(memberId);
         verifyNoInteractions(roleRepository);
     }
@@ -78,7 +79,7 @@ class PlatformAuthorityServiceTest {
         List<GrantedAuthority> result = platformAuthorityService.getAuthoritiesForMember(memberId);
 
         assertEquals(List.of("ROLE_" + RoleCodes.PLATFORM_MEMBER),
-                result.stream().map(GrantedAuthority::getAuthority).toList());
+                result.stream().map(authority -> authority.getAuthority()).toList());
         verify(roleRepository).findByRoleId(99L);
         verify(roleRepository, never()).findPermissionNamesByRoleId(anyLong());
     }
@@ -86,14 +87,14 @@ class PlatformAuthorityServiceTest {
     @Test
     void getAuthoritiesForMember_shouldReturnRoleAndDbPermissionsWhenRoleExists() {
         member.setMemberRoleId(1L);
-        Role adminRole = new Role(1L, RoleCodes.PLATFORM_ADMIN, "Full administrative access");
+        Role adminRole = new Role(1L, RoleCodes.PLATFORM_ADMIN, "Full administrative access", Set.of());
         when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
         when(roleRepository.findByRoleId(1L)).thenReturn(Optional.of(adminRole));
         when(roleRepository.findPermissionNamesByRoleId(1L))
                 .thenReturn(List.of(PermissionCodes.CAN_READ_ANY_MEMBER_PROFILE, PermissionCodes.CAN_LIST_ANY_MEMBER));
 
         List<String> authorities = platformAuthorityService.getAuthoritiesForMember(memberId).stream()
-                .map(GrantedAuthority::getAuthority)
+                .map(authority -> authority.getAuthority())
                 .toList();
 
         assertEquals(List.of(

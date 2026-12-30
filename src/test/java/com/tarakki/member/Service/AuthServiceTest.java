@@ -31,6 +31,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -102,7 +103,7 @@ class AuthServiceTest {
     @Test
     void login_shouldGenerateTokenWithPlatformAdminRoleWhenMemberRoleIdMapsToAdmin() {
         member.setMemberRoleId(1L);
-        Role adminRole = new Role(1L, "PLATFORM_ADMIN", "Full administrative access");
+        Role adminRole = new Role(1L, "PLATFORM_ADMIN", "Full administrative access", Set.of());
         when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.of(member));
         when(passwordEncoder.matches(loginRequestDTO.getPassword(), member.getPasswordHash())).thenReturn(true);
         when(roleRepository.findByRoleId(1L)).thenReturn(Optional.of(adminRole));
