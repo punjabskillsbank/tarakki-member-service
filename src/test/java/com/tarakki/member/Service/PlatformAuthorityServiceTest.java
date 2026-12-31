@@ -18,7 +18,6 @@ import org.springframework.security.core.GrantedAuthority;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -87,7 +86,7 @@ class PlatformAuthorityServiceTest {
     @Test
     void getAuthoritiesForMember_shouldReturnRoleAndDbPermissionsWhenRoleExists() {
         member.setMemberRoleId(1L);
-        Role adminRole = new Role(1L, RoleCodes.PLATFORM_ADMIN, "Full administrative access", Set.of());
+        Role adminRole = MemberTestDataFactory.createAdminRole();
         when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
         when(roleRepository.findByRoleId(1L)).thenReturn(Optional.of(adminRole));
         when(roleRepository.findPermissionNamesByRoleId(1L))

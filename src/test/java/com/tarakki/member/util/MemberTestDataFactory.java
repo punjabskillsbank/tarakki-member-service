@@ -4,8 +4,10 @@ import com.tarakki.member.dto.LoginRequestDTO;
 import com.tarakki.member.dto.LoginResponseDTO;
 import com.tarakki.member.dto.MemberUpdateDTO;
 import com.tarakki.member.entity.Member;
-import com.tarakki.common.enums.AccountStatus;
 import com.tarakki.common.dto.MemberDTO;
+import com.tarakki.common.entity.Role;
+import com.tarakki.common.enums.AccountStatus;
+import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.MemberRequestDTO;
 import com.tarakki.member.dto.MemberSignupResponseDTO;
 
@@ -73,5 +75,13 @@ public class MemberTestDataFactory {
 
     public static LoginResponseDTO createLoginResponseDTO() {
         return new LoginResponseDTO("mock-jwt-token", "Bearer", 3600L, createMemberDTO());
+    }
+
+    public static Role createAdminRole() {
+        return Role.builder()
+                .roleId(1L)
+                .roleName(RoleCodes.PLATFORM_ADMIN)
+                .roleDescription("Full administrative access")
+                .build();
     }
 }
