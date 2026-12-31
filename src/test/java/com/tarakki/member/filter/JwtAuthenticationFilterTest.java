@@ -14,7 +14,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -64,7 +63,7 @@ class JwtAuthenticationFilterTest {
         assertNotNull(authentication);
         assertEquals(memberId.toString(), authentication.getPrincipal());
         List<String> authorities = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
+                .map(authority -> authority.getAuthority())
                 .toList();
         assertEquals(List.of("ROLE_" + RoleCodes.PLATFORM_MEMBER), authorities);
         verify(filterChain).doFilter(request, response);
@@ -89,7 +88,7 @@ class JwtAuthenticationFilterTest {
         assertNotNull(authentication);
         assertEquals(memberId.toString(), authentication.getPrincipal());
         List<String> authorities = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
+                .map(authority -> authority.getAuthority())
                 .toList();
         assertEquals(3, authorities.size());
         assertTrue(authorities.contains("ROLE_" + RoleCodes.PLATFORM_ADMIN));

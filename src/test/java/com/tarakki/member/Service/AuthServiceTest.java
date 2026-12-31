@@ -102,7 +102,7 @@ class AuthServiceTest {
     @Test
     void login_shouldGenerateTokenWithPlatformAdminRoleWhenMemberRoleIdMapsToAdmin() {
         member.setMemberRoleId(1L);
-        Role adminRole = new Role(1L, "PLATFORM_ADMIN", "Full administrative access");
+        Role adminRole = MemberTestDataFactory.createAdminRole();
         when(memberRepository.findByEmail(loginRequestDTO.getEmail())).thenReturn(Optional.of(member));
         when(passwordEncoder.matches(loginRequestDTO.getPassword(), member.getPasswordHash())).thenReturn(true);
         when(roleRepository.findByRoleId(1L)).thenReturn(Optional.of(adminRole));
