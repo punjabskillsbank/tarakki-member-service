@@ -1,7 +1,6 @@
 package com.tarakki.member.serviceImpl;
 
 import com.tarakki.common.dto.MemberDTO;
-import com.tarakki.common.entity.Role;
 import com.tarakki.common.security.CurrentMember;
 import com.tarakki.common.security.RoleCodes;
 import com.tarakki.member.dto.AuthPermissionsResponseDTO;
@@ -81,7 +80,7 @@ public class AuthServiceImpl implements AuthService {
             return RoleCodes.PLATFORM_MEMBER;
         }
         return roleRepository.findByRoleId(member.getMemberRoleId())
-                .map(Role::getRoleName)
+                .map(role -> role.getRoleName())
                 .orElse(RoleCodes.PLATFORM_MEMBER);
     }
 }
